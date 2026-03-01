@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chilly 🌶️ Earning</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Telegram WebApp -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Monetag Ads -->
+    <script src='//libtl.com/sdk.js' data-zone='10661069' data-sdk='show_10661069'></script>
+    <script src='//libtl.com/sdk.js' data-zone='10663163' data-sdk='show_10663163'></script>
+
+    <style>
+        body { background-color: #0F0A1E; color: white; font-family: sans-serif; margin: 0; }
+        .tab-active { color: #A855F7; }
+        .tab-inactive { color: #9CA3AF; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(168, 85, 247, 0.3); border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('home');
+            const [points, setPoints] = useState(0);
+            const [user, setUser] = useState({ first_name: 'User', username: 'user' });
+            const [isWatchingAd, setIsWatchingAd] = useState(false);
+            const [adTimer, setAdTimer] = useState(0);
+            const [streak, setStreak] = useState(0);
+
+            // Load Data from LocalStorage
+            useEffect(() => {
+                const savedPoints = localStorage.getItem('chilly_points');
+                const savedStreak = localStorage.getItem('chilly_streak');
+                if (savedPoints) setPoints(parseFloat(savedPoints));
+                if (savedStreak) setStreak(parseInt(savedStreak));
+
+                // Telegram Integration
+                if (window.Telegram && window.Telegram.WebApp) {
+                    const tg = window.Telegram.WebApp;
+                    tg.ready();
+                    tg.expand();
+                    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                        setUser(tg.initDataUnsafe.user);
+                    }
+                }
+            }, []);
+
+            // Save Data
+            useEffect(() => {
+                localStorage.setItem('chilly_points', points);
+                localStorage.setItem('chilly_streak', streak);
+            }, [points, streak]);
+
+            const handleWatchAd = () => {
+                setIsWatchingAd(true);
+                setAdTimer(15);
+                const timer = setInterval(() => {
+                    setAdTimer(prev => {
+                        if (prev <= 1) {
+                            clearInterval(timer);
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+            };
+
+            const claimReward = () => {
+                if (window.show_10663163) {
+                    window.show_10663163().then(() => {
+                        setPoints(prev => prev + 0.25);
+                        setIsWatchingAd(false);
+                    });
+                } else {
+                    setPoints(prev => prev + 0.25);
+                    setIsWatchingAd(false);
+                }
+            };
+
+            const handleCheckIn = () => {
+                const lastCheck = localStorage.getItem('last_check_in');
+                const today = new Date().toDateString();
+                if (lastCheck === today) {
+                    alert("Already checked in today!");
+                    return;
+                }
+                setPoints(prev => prev + 1);
+                setStreak(prev => (prev % 7) + 1);
+                localStorage.setItem('last_check_in', today);
+                alert("Daily Reward Claimed! +1.00 টাকা");
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col max-w-md mx-auto relative">
+                    {/* Header */}
+                    <div className="p-4 flex items-center gap-3 border-b border-white/5">
+                        <div className="w-12 h-12 rounded-full border-2 border-purple-500 bg-gray-800 overflow-hidden">
+                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} alt="avatar" />
+                        </div>
+                        <div>
+                            <h2 className="font-bold text-lg">{user.first_name}</h2>
+                            <p className="text-purple-400 font-bold text-sm">টাকা {points.toFixed(2)}</p>
+                        </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="flex-1 p-4 pb-24 overflow-y-auto">
+                        {activeTab === 'home' && (
+                            <div className="space-y-6">
+                                <div className="bg-[#1A142D] p-6 rounded-3xl border border-white/5">
+                                    <h3 className="font-bold mb-4">Daily Check-in (Day {streak}/7)</h3>
+                                    <button onClick={handleCheckIn} className="w-full bg-purple-600 py-4 rounded-2xl font-bold shadow-lg">Claim Daily Reward</button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="bg-gradient-to-br from-purple-600 to-indigo-700 p-6 rounded-3xl">
+                                        <p className="text-xs uppercase opacity-70">Balance</p>
+                                        <h4 className="text-2xl font-black">টাকা {points.toFixed(2)}</h4>
+                                    </div>
+                                    <div className="bg-[#1A142D] p-6 rounded-3xl border border-white/5">
+                                        <p className="text-xs uppercase opacity-70">Referrals</p>
+                                        <h4 className="text-2xl font-black">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'earn' && (
+                            <div className="space-y-6 text-center">
+                                <h2 className="text-2xl font-bold">Watch Ads & Earn</h2>
+                                <div className="bg-[#1A142D] p-8 rounded-3xl border border-white/5">
+                                    <button onClick={handleWatchAd} className="w-full bg-purple-600 py-4 rounded-2xl font-bold flex items-center justify-center gap-2">
+                                        Watch Ad
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'wallet' && (
+                            <div className="space-y-6">
+                                <div className="bg-gradient-to-br from-indigo-600 to-purple-700 p-8 rounded-3xl text-center">
+                                    <p className="text-sm uppercase opacity-70">Available Balance</p>
+                                    <h2 className="text-4xl font-black">টাকা {points.toFixed(2)}</h2>
+                                    <p className="text-xs opacity-50 mt-2">Min withdrawal: 3750 টাকা</p>
+                                </div>
+                                <div className="bg-[#1A142D] p-6 rounded-3xl border border-white/5 space-y-4">
+                                    <input type="number" placeholder="Amount (Min 3750)" className="w-full bg-gray-800 p-4 rounded-2xl text-sm outline-none" />
+                                    <input type="text" placeholder="Bkash/Nagad Number" className="w-full bg-gray-800 p-4 rounded-2xl text-sm outline-none" />
+                                    <button className="w-full bg-white text-black py-4 rounded-2xl font-bold">Submit Withdrawal</button>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'profile' && (
+                            <div className="bg-[#1A142D] p-8 rounded-3xl border border-white/5 flex flex-col items-center text-center">
+                                <div className="w-24 h-24 rounded-full border-4 border-purple-500 p-1 mb-4">
+                                    <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} className="rounded-full" />
+                                </div>
+                                <h3 className="text-2xl font-bold">{user.first_name}</h3>
+                                <p className="text-gray-400 mb-8">@{user.username}</p>
+                                <div className="w-full border-t border-white/5 pt-4 text-gray-500 text-sm">
+                                    © Chilly 🌶️ Earning 2026
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Ad Modal */}
+                    {isWatchingAd && (
+                        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-6 text-center">
+                            <div className="text-6xl font-black text-purple-500 mb-4">{adTimer}</div>
+                            <h3 className="text-xl font-bold mb-2">Watching Ad...</h3>
+                            <p className="text-gray-400 mb-8">Wait for the timer to finish</p>
+                            {adTimer === 0 && (
+                                <button onClick={claimReward} className="bg-white text-black px-8 py-3 rounded-full font-bold">Close & Claim</button>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Nav */}
+                    <div className="fixed bottom-0 left-0 right-0 bg-[#1A142D] border-t border-white/5 p-2 flex justify-around max-w-md mx-auto">
+                        <button onClick={() => setActiveTab('home')} className={`p-2 flex flex-col items-center ${activeTab === 'home' ? 'text-purple-500' : 'text-gray-400'}`}>
+                            <span className="text-[10px] mt-1">Home</span>
+                        </button>
+                        <button onClick={() => setActiveTab('earn')} className={`p-2 flex flex-col items-center ${activeTab === 'earn' ? 'text-purple-500' : 'text-gray-400'}`}>
+                            <span className="text-[10px] mt-1">Earn</span>
+                        </button>
+                        <button onClick={() => setActiveTab('wallet')} className={`p-2 flex flex-col items-center ${activeTab === 'wallet' ? 'text-purple-500' : 'text-gray-400'}`}>
+                            <span className="text-[10px] mt-1">Wallet</span>
+                        </button>
+                        <button onClick={() => setActiveTab('profile')} className={`p-2 flex flex-col items-center ${activeTab === 'profile' ? 'text-purple-500' : 'text-gray-400'}`}>
+                            <span className="text-[10px] mt-1">Profile</span>
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
